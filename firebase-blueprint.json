@@ -1,0 +1,269 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Root workspace metadata for a signed-in user (non-PII).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "theme", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Strictly owner-isolated PII profile document.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "email", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Personal task with priority, category, due date, and lifecycle status.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["todo", "in_progress", "done"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "category": { "type": "string", "maxLength": 40 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "objectiveId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "description", "status", "priority", "category", "dueDate", "createdAt", "updatedAt"]
+    },
+    "ScheduleEvent": {
+      "title": "ScheduleEvent",
+      "description": "Calendar schedule entry with start/end time and reminder lead time.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "startTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "endTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "location": { "type": "string", "maxLength": 120 },
+        "reminderMinutes": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "date", "startTime", "endTime", "location", "reminderMinutes", "notes", "completed", "createdAt", "updatedAt"]
+    },
+    "KnowledgeArticle": {
+      "title": "KnowledgeArticle",
+      "description": "Structured Markdown knowledge base document.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "folder": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "content": { "type": "string", "maxLength": 30000 },
+        "tags": { "type": "array" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "folder", "content", "tags", "pinned", "createdAt", "updatedAt"]
+    },
+    "QuickNote": {
+      "title": "QuickNote",
+      "description": "Fast scratchpad memo with optional pin state and subtle surface tone.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "pinned": { "type": "boolean" },
+        "tone": { "type": "string", "enum": ["neutral", "slate", "warm", "cool"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "content", "pinned", "tone", "createdAt", "updatedAt"]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "Immutable record of a completed Pomodoro focus or break session.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["focus", "short_break", "long_break"] },
+        "durationMinutes": { "type": "number" },
+        "taskId": { "type": "string", "maxLength": 128 },
+        "taskTitle": { "type": "string", "maxLength": 160 },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mode", "durationMinutes", "taskId", "taskTitle", "completedAt", "createdAt"]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "Daily personal habit tracker with bounded date log.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetPerWeek": { "type": "number" },
+        "completedDates": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "targetPerWeek", "completedDates", "createdAt", "updatedAt"]
+    },
+    "BackupSnapshot": {
+      "title": "BackupSnapshot",
+      "description": "Immutable workspace backup snapshot metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "summary": { "type": "string", "maxLength": 300 },
+        "payloadSize": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "label", "summary", "payloadSize", "createdAt"]
+    },
+    "ReviewEntry": {
+      "title": "ReviewEntry",
+      "description": "Daily or weekly structured quick review with energy score and action plan.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "periodType": { "type": "string", "enum": ["daily", "weekly"] },
+        "periodKey": { "type": "string", "minLength": 8, "maxLength": 24, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "periodLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "rating": { "type": "number" },
+        "wins": { "type": "string", "maxLength": 3000 },
+        "blockers": { "type": "string", "maxLength": 2000 },
+        "nextFocus": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "periodType", "periodKey", "periodLabel", "rating", "wins", "blockers", "nextFocus", "createdAt", "updatedAt"]
+    },
+    "Objective": {
+      "title": "Objective",
+      "description": "Quarterly or annual OKR objective with bounded key results array.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "cycle": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "scope": { "type": "string", "enum": ["quarterly", "annual"] },
+        "description": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["on_track", "at_risk", "completed"] },
+        "keyResults": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "cycle", "scope", "description", "status", "keyResults", "createdAt", "updatedAt"]
+    },
+    "ClipItem": {
+      "title": "ClipItem",
+      "description": "Read-later web link, book excerpt, or podcast highlight awaiting distillation into Knowledge Base.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sourceType": { "type": "string", "enum": ["web", "book", "podcast"] },
+        "sourceUrl": { "type": "string", "maxLength": 500 },
+        "sourceName": { "type": "string", "maxLength": 80 },
+        "excerpt": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "takeaway": { "type": "string", "maxLength": 2000 },
+        "tags": { "type": "array" },
+        "status": { "type": "string", "enum": ["unread", "distilled", "archived"] },
+        "archivedArticleId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "sourceType", "sourceUrl", "sourceName", "excerpt", "takeaway", "tags", "status", "archivedArticleId", "createdAt", "updatedAt"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Recurring personal tool or service subscription with renewal reminder tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "price": { "type": "number" },
+        "currency": { "type": "string", "enum": ["CNY", "USD"] },
+        "billingCycle": { "type": "string", "enum": ["monthly", "yearly"] },
+        "nextRenewalDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "reminderDays": { "type": "number" },
+        "autoRenew": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "paused"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "price", "currency", "billingCycle", "nextRenewalDate", "reminderDays", "autoRenew", "status", "notes", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "User workspace root document (non-PII)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "User private PII document (email)."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "User personal tasks."
+    },
+    "/users/{userId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/ScheduleEvent" },
+      "description": "User schedule events and reminders."
+    },
+    "/users/{userId}/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/KnowledgeArticle" },
+      "description": "User knowledge base Markdown articles."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/QuickNote" },
+      "description": "User quick scratchpad notes."
+    },
+    "/users/{userId}/focusSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "Immutable completed focus sessions."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "User daily habit definitions and check-in dates."
+    },
+    "/users/{userId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupSnapshot" },
+      "description": "Immutable cloud backup metadata snapshots."
+    },
+    "/users/{userId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ReviewEntry" },
+      "description": "User daily and weekly quick review entries."
+    },
+    "/users/{userId}/objectives/{objectiveId}": {
+      "schema": { "$ref": "#/entities/Objective" },
+      "description": "User quarterly and annual OKR objectives."
+    },
+    "/users/{userId}/clips/{clipId}": {
+      "schema": { "$ref": "#/entities/ClipItem" },
+      "description": "User read-later links, book excerpts, and podcast highlights."
+    },
+    "/users/{userId}/subscriptions/{subscriptionId}": {
+      "schema": { "$ref": "#/entities/Subscription" },
+      "description": "User recurring tool subscriptions and renewal reminders."
+    }
+  }
+}

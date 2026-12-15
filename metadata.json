@@ -1,0 +1,6 @@
+{
+  "name": "方寸 · 超级个人工作台",
+  "description": "集任务管理、日程提醒、知识库、专注番茄钟、随手记事本、每日习惯与跨平台云端同步备份于一体的现代个人效率工作台。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
