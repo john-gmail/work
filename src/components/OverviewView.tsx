@@ -68,6 +68,7 @@ export function OverviewView({
       : 0;
   const unreadClipsCount = (data.clips ?? []).filter((c) => c.status === 'unread').length;
   const subSummary = summarizeSubscriptions(data.subscriptions ?? [], todayIso);
+  const habitsDoneToday = data.habits.filter((h) => h.completedDates.includes(todayIso)).length;
 
   const dateDisplay = new Date().toLocaleDateString('zh-CN', {
     year: 'numeric',
@@ -105,14 +106,29 @@ export function OverviewView({
   };
 
   return (
-    <div className="space-y-8">
-      {/* Editorial Day Header */}
-      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+    <div className="space-y-6">
+      {/* Compact Day Cockpit Header */}
+      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
         <div>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{dateDisplay}</p>
           <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            今日工作台概览
+            今日驾驶舱
           </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+            <span>
+              待办 <strong className="text-slate-800 dark:text-slate-200 font-semibold">{pendingTasks.length}</strong>
+              <span className="font-sans">（已完成 {completedCount}）</span>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              今日日程 <strong className="text-slate-800 dark:text-slate-200 font-semibold">{todayEventsCount}</strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              今日专注 <strong className="text-[#2563EB] dark:text-[#60A5FA] font-semibold">{focusStats.todayMinutes}m</strong>
+              <span className="font-sans">（{focusStats.todayCount} 轮）</span>
+            </span>
+          </div>
         </div>
         <button
           type="button"
@@ -124,72 +140,24 @@ export function OverviewView({
         </button>
       </section>
 
-      {/* 4-Column Flat KPI Strip */}
-      <section
-        aria-label="今日关键指标"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
-      >
-        <div className="p-5 bg-white dark:bg-[#111827]">
-          <p className="text-xs text-slate-500 dark:text-slate-400">待办任务</p>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-              {pendingTasks.length}
-            </span>
-            <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-              已完成 {completedCount}
-            </span>
-          </div>
-        </div>
-        <div className="p-5 bg-white dark:bg-[#111827]">
-          <p className="text-xs text-slate-500 dark:text-slate-400">今日日程</p>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-              {todayEventsCount}
-            </span>
-            <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-              后续共 {upcomingEvents.length} 项
-            </span>
-          </div>
-        </div>
-        <div className="p-5 bg-white dark:bg-[#111827]">
-          <p className="text-xs text-slate-500 dark:text-slate-400">今日专注时长</p>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-              {focusStats.todayMinutes}
-            </span>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              分钟 · {focusStats.todayCount} 次
-            </span>
-          </div>
-        </div>
-        <div className="p-5 bg-white dark:bg-[#111827]">
-          <p className="text-xs text-slate-500 dark:text-slate-400">知识库与记事</p>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-              {data.articles.length + data.notes.length}
-            </span>
-            <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-              {data.articles.length} 文档 · {data.notes.length} 记事
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* Main 2-Column Workspace Grid */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
-        {/* Left 7 Columns: Priority Tasks + Daily Habits */}
-        <div className="xl:col-span-7 space-y-8">
+      {/* Main 2-Column Cockpit Grid */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        {/* Left 7 Columns: Core Today Actions (Tasks + Schedule) */}
+        <div className="xl:col-span-7 space-y-6">
           <section className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6">
             <div className="flex items-center justify-between gap-4 mb-4">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                优先推进任务
-              </h2>
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#2563EB]" aria-hidden="true" />
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                  优先推进任务
+                </h2>
+              </div>
               <button
                 type="button"
                 onClick={() => onNavigate('tasks')}
                 className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline whitespace-nowrap"
               >
-                管理全部任务
+                全部任务
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
@@ -277,15 +245,74 @@ export function OverviewView({
             )}
           </section>
 
-          {/* Daily Habits Tracker (Recommended Personal OS Extension) */}
+          <section className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6">
+            <div className="flex items-center justify-between gap-4 mb-4">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#2563EB]" aria-hidden="true" />
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                  近期日程时间轴
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('schedule')}
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline whitespace-nowrap"
+              >
+                日程表
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {upcomingEvents.length === 0 ? (
+              <div className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                近期暂无待办日程安排。
+              </div>
+            ) : (
+              <ul className="space-y-2">
+                {upcomingEvents.map((evt) => (
+                  <li
+                    key={evt.id}
+                    className="px-3.5 py-2.5 rounded-lg bg-[#F8F9FA] dark:bg-[#0B1120] border border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                        {evt.title}
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
+                        {evt.location || '未填写地点'} · 提前 {evt.reminderMinutes} 分钟提醒
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0 font-mono tabular-nums">
+                      <div
+                        className={`text-xs font-medium ${
+                          evt.date === todayIso
+                            ? 'text-[#2563EB] dark:text-[#60A5FA]'
+                            : 'text-slate-800 dark:text-slate-200'
+                        }`}
+                      >
+                        {evt.date === todayIso ? '今日' : evt.date.slice(5)}
+                      </div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                        {evt.startTime}–{evt.endTime}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        {/* Right 5 Columns: Daily Habits + Quick Scratchpad */}
+        <div className="xl:col-span-5 space-y-6">
           <section className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6">
             <div className="flex items-center justify-between gap-4 mb-4">
               <div>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   每日习惯打卡
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  追踪长期复利动作与连续坚持天数
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
+                  今日已完成 {habitsDoneToday} / {data.habits.length}
                 </p>
               </div>
               <button
@@ -349,73 +376,28 @@ export function OverviewView({
                       </span>
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap shrink-0">
-                      连续 {streak} 天 · 本周 {weeklyCount}/{habit.targetPerWeek}
+                      连续 {streak} 天 · {weeklyCount}/{habit.targetPerWeek}
                     </div>
                   </li>
                 );
               })}
             </ul>
           </section>
-        </div>
-
-        {/* Right 5 Columns: Upcoming Schedule + Quick Scratchpad */}
-        <div className="xl:col-span-5 space-y-8">
-          <section className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <div className="flex items-center justify-between gap-4 mb-4">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                近期日程提醒
-              </h2>
-              <button
-                type="button"
-                onClick={() => onNavigate('schedule')}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline whitespace-nowrap"
-              >
-                查看日历
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-            </div>
-
-            {upcomingEvents.length === 0 ? (
-              <div className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-                近期暂无待办日程安排。
-              </div>
-            ) : (
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                {upcomingEvents.map((evt) => (
-                  <li key={evt.id} className="py-3 flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
-                        {evt.title}
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
-                        {evt.location || '未填写地点'} · 提前 {evt.reminderMinutes} 分钟提醒
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0 font-mono tabular-nums">
-                      <div className="text-xs font-medium text-slate-800 dark:text-slate-200">
-                        {evt.date === todayIso ? '今日' : evt.date.slice(5)}
-                      </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
-                        {evt.startTime}–{evt.endTime}
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
 
           <section className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6">
             <div className="flex items-center justify-between gap-4 mb-3">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                随手速记
-              </h2>
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#0D9488]" aria-hidden="true" />
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                  随手速记
+                </h2>
+              </div>
               <button
                 type="button"
                 onClick={() => onNavigate('notes')}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline whitespace-nowrap"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#0D9488] dark:text-[#2DD4BF] hover:underline whitespace-nowrap"
               >
-                打开记事本
+                去整理
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
@@ -427,93 +409,87 @@ export function OverviewView({
                 onChange={(e) => setQuickNote(e.target.value)}
                 placeholder="记录一闪而过的灵感、会议片段或临时备忘..."
                 aria-label="随手速记内容"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#F8F9FA] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB] resize-none"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#F8F9FA] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#0D9488] resize-none"
               />
               <div className="flex items-center justify-between gap-3">
                 <span className="text-xs text-[#16A34A] dark:text-emerald-400">
-                  {quickNoteSaved ? '已存入记事本' : ''}
+                  {quickNoteSaved ? '已存入知识空间 · 随手记' : ''}
                 </span>
                 <button
                   type="submit"
                   disabled={!quickNote.trim()}
                   className="px-4 py-1.5 text-xs font-medium rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-white disabled:opacity-40 transition-colors whitespace-nowrap"
                 >
-                  存入记事本
+                  存入随手记
                 </button>
               </div>
             </form>
           </section>
-
-          <section className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                  极速复盘进度
-                </h2>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  今日复盘：{hasTodayReview ? '已完成' : '待记录'} · 本周复盘：{hasWeekReview ? '已完成' : '待记录'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('reviews')}
-                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#2563EB] hover:text-[#2563EB] transition-colors whitespace-nowrap shrink-0"
-              >
-                去复盘
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          </section>
-
-          <section className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-3">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-              主线目标与输入盘点
-            </h2>
-            <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              <div className="py-2.5 flex items-center justify-between gap-3">
-                <span className="text-slate-600 dark:text-slate-300">
-                  季度 / 年度 OKR 平均进度
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('okr')}
-                  className="font-mono tabular-nums font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline whitespace-nowrap"
-                >
-                  {okrAvgProgress}% · {data.objectives?.length ?? 0} 目标
-                </button>
-              </div>
-              <div className="py-2.5 flex items-center justify-between gap-3">
-                <span className="text-slate-600 dark:text-slate-300">
-                  剪藏箱待消化内容
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('inbox')}
-                  className="font-mono tabular-nums font-medium text-slate-800 dark:text-slate-200 hover:text-[#2563EB] whitespace-nowrap"
-                >
-                  {unreadClipsCount} 条待阅读
-                </button>
-              </div>
-              <div className="py-2.5 flex items-center justify-between gap-3">
-                <span className="text-slate-600 dark:text-slate-300">
-                  订阅续费与精力周报
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('finance')}
-                  className={`font-mono tabular-nums font-medium hover:underline whitespace-nowrap ${
-                    subSummary.upcomingRenewals.length > 0
-                      ? 'text-[#D97706] dark:text-amber-400'
-                      : 'text-slate-800 dark:text-slate-200'
-                  }`}
-                >
-                  ¥{subSummary.monthlyCnyTotal.toFixed(0)}/月 · {subSummary.upcomingRenewals.length} 近期续费
-                </button>
-              </div>
-            </div>
-          </section>
         </div>
       </div>
+
+      {/* Compact Cross-Space Status Strip */}
+      <section
+        aria-label="轻量状态提醒"
+        className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
+      >
+        <span className="text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
+          轻量状态提醒
+        </span>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => onNavigate('okr')}
+            className="px-3 py-1 rounded-full bg-[#F8F9FA] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-[#2563EB] transition-colors whitespace-nowrap"
+          >
+            OKR 均进度{' '}
+            <span className="font-mono tabular-nums font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+              {okrAvgProgress}%
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('inbox')}
+            className="px-3 py-1 rounded-full bg-[#F8F9FA] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-[#0D9488] transition-colors whitespace-nowrap"
+          >
+            未读剪藏{' '}
+            <span className="font-mono tabular-nums font-semibold text-[#0D9488] dark:text-[#2DD4BF]">
+              {unreadClipsCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('finance')}
+            className={`px-3 py-1 rounded-full border transition-colors whitespace-nowrap ${
+              subSummary.upcomingRenewals.length > 0
+                ? 'bg-amber-500/12 border-amber-300/80 dark:border-amber-800 text-[#D97706] dark:text-amber-400 font-medium'
+                : 'bg-[#F8F9FA] dark:bg-[#0B1120] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-[#7C3AED]'
+            }`}
+          >
+            {subSummary.upcomingRenewals.length > 0
+              ? `${subSummary.upcomingRenewals.length} 项订阅近期续费`
+              : `订阅月均 ¥${subSummary.monthlyCnyTotal.toFixed(0)}`}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('reviews')}
+            className="px-3 py-1 rounded-full bg-[#F8F9FA] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-[#7C3AED] transition-colors whitespace-nowrap"
+          >
+            复盘：日{hasTodayReview ? '已写' : '待写'} · 周{hasWeekReview ? '已写' : '待写'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('energy')}
+            className="px-3 py-1 rounded-full bg-[#F8F9FA] dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-[#7C3AED] transition-colors whitespace-nowrap"
+          >
+            精力周报 →
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

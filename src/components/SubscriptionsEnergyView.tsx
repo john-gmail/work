@@ -34,6 +34,7 @@ import {
 
 interface SubscriptionsEnergyViewProps {
   data: WorkspaceData;
+  viewMode?: 'all' | 'subscriptions' | 'energy';
   onAddSubscription: (input: {
     name: string;
     category?: string;
@@ -74,6 +75,7 @@ const CATEGORIES = ['效率工具', '云存储', '内容阅读', '开发服务',
 
 export function SubscriptionsEnergyView({
   data,
+  viewMode = 'all',
   onAddSubscription,
   onUpdateSubscription,
   onDeleteSubscription,
@@ -81,6 +83,8 @@ export function SubscriptionsEnergyView({
   onNavigateFocus,
   onNavigateReviews,
 }: SubscriptionsEnergyViewProps) {
+  const showSubscriptions = viewMode !== 'energy';
+  const showEnergy = viewMode !== 'subscriptions';
   const todayIso = formatDateISO(new Date());
   const [statusFilter, setStatusFilter] = useState<'all' | SubscriptionStatus>('all');
   const [energyAnchorDate, setEnergyAnchorDate] = useState(todayIso);
@@ -234,66 +238,136 @@ export function SubscriptionsEnergyView({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            订阅账单与时间精力复盘
+            {viewMode === 'energy'
+              ? '精力周报'
+              : viewMode === 'subscriptions'
+                ? '订阅账单'
+                : '订阅账单与时间精力复盘'}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            追踪周期性工具续费提醒与年度开销，并结合每周深度专注周报评估个人精力投入回报
+            {viewMode === 'energy'
+              ? '结合每周深度专注时长与 OKR 主线占比，评估个人时间与精力投入回报'
+              : viewMode === 'subscriptions'
+                ? '追踪周期性工具续费提醒与年度开销，提前核对自动扣费项'
+                : '追踪周期性工具续费提醒与年度开销，并结合每周深度专注周报评估个人精力投入回报'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          新增订阅项
-        </button>
+        {showSubscriptions ? (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            新增订阅项
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onNavigateFocus}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
+          >
+            <Timer className="w-4 h-4" aria-hidden="true" />
+            进入专注模式
+          </button>
+        )}
       </div>
 
-      {/* 4-Column Flat KPI Strip */}
-      <section
-        aria-label="订阅与精力核心指标"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
-      >
-        <div className="p-5 bg-white dark:bg-[#111827]">
-          <p className="text-xs text-slate-500 dark:text-slate-400">月均折合支出</p>
-          <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-            ¥{subSummary.monthlyCnyTotal.toFixed(0)}
-            <span className="ml-1 text-xs font-sans font-normal text-slate-500 dark:text-slate-400">/ 月</span>
-          </p>
-        </div>
-        <div className="p-5 bg-white dark:bg-[#111827]">
-          <p className="text-xs text-slate-500 dark:text-slate-400">年度预计总支出</p>
-          <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-            ¥{subSummary.yearlyCnyTotal.toFixed(0)}
-            <span className="ml-1 text-xs font-sans font-normal text-slate-500 dark:text-slate-400">
-              · {subSummary.activeCount} 项生效
-            </span>
-          </p>
-        </div>
-        <div className="p-5 bg-white dark:bg-[#111827]">
-          <p className="text-xs text-slate-500 dark:text-slate-400">近期续费提醒</p>
-          <p
-            className={`mt-2 text-2xl font-semibold font-mono tabular-nums ${
-              subSummary.upcomingRenewals.length > 0
-                ? 'text-[#D97706] dark:text-amber-400'
-                : 'text-slate-900 dark:text-slate-100'
-            }`}
-          >
-            {subSummary.upcomingRenewals.length}
-            <span className="ml-1.5 text-xs font-sans font-normal text-slate-500 dark:text-slate-400">项待核对</span>
-          </p>
-        </div>
-        <div className="p-5 bg-white dark:bg-[#111827]">
-          <p className="text-xs text-slate-500 dark:text-slate-400">本周深度专注投入</p>
-          <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
-            {energyReport.totalMinutes}
-            <span className="ml-1 text-xs font-sans font-normal text-slate-500 dark:text-slate-400">
-              分钟 · {(energyReport.totalMinutes / 60).toFixed(1)}h
-            </span>
-          </p>
-        </div>
-      </section>
+      {/* Contextual KPI Strip */}
+      {viewMode === 'energy' ? (
+        <section
+          aria-label="精力投入核心指标"
+          className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+        >
+          <div className="p-5 bg-white dark:bg-[#111827]">
+            <p className="text-xs text-slate-500 dark:text-slate-400">本周深度专注投入</p>
+            <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#7C3AED] dark:text-[#C4B5FD]">
+              {energyReport.totalMinutes}
+              <span className="ml-1 text-xs font-sans font-normal text-slate-500 dark:text-slate-400">
+                分钟 · {(energyReport.totalMinutes / 60).toFixed(1)}h
+              </span>
+            </p>
+          </div>
+          <div className="p-5 bg-white dark:bg-[#111827]">
+            <p className="text-xs text-slate-500 dark:text-slate-400">OKR 主线专注占比</p>
+            <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+              {energyReport.okrAlignedPct}%
+              <span className="ml-1.5 text-xs font-sans font-normal text-slate-500 dark:text-slate-400">
+                {energyReport.okrAlignedMinutes} 分钟
+              </span>
+            </p>
+          </div>
+          <div className="p-5 bg-white dark:bg-[#111827]">
+            <p className="text-xs text-slate-500 dark:text-slate-400">本周日均专注</p>
+            <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+              {Math.round(energyReport.totalMinutes / 7)}
+              <span className="ml-1 text-xs font-sans font-normal text-slate-500 dark:text-slate-400">分钟 / 天</span>
+            </p>
+          </div>
+          <div className="p-5 bg-white dark:bg-[#111827]">
+            <p className="text-xs text-slate-500 dark:text-slate-400">活跃精力方向</p>
+            <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+              {energyReport.categoryBreakdown.length}
+              <span className="ml-1.5 text-xs font-sans font-normal text-slate-500 dark:text-slate-400">个分类</span>
+            </p>
+          </div>
+        </section>
+      ) : (
+        <section
+          aria-label="订阅账单核心指标"
+          className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+        >
+          <div className="p-5 bg-white dark:bg-[#111827]">
+            <p className="text-xs text-slate-500 dark:text-slate-400">月均折合支出</p>
+            <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+              ¥{subSummary.monthlyCnyTotal.toFixed(0)}
+              <span className="ml-1 text-xs font-sans font-normal text-slate-500 dark:text-slate-400">/ 月</span>
+            </p>
+          </div>
+          <div className="p-5 bg-white dark:bg-[#111827]">
+            <p className="text-xs text-slate-500 dark:text-slate-400">年度预计总支出</p>
+            <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+              ¥{subSummary.yearlyCnyTotal.toFixed(0)}
+              <span className="ml-1 text-xs font-sans font-normal text-slate-500 dark:text-slate-400">
+                · {subSummary.activeCount} 项生效
+              </span>
+            </p>
+          </div>
+          <div className="p-5 bg-white dark:bg-[#111827]">
+            <p className="text-xs text-slate-500 dark:text-slate-400">近期续费提醒</p>
+            <p
+              className={`mt-2 text-2xl font-semibold font-mono tabular-nums ${
+                subSummary.upcomingRenewals.length > 0
+                  ? 'text-[#D97706] dark:text-amber-400'
+                  : 'text-slate-900 dark:text-slate-100'
+              }`}
+            >
+              {subSummary.upcomingRenewals.length}
+              <span className="ml-1.5 text-xs font-sans font-normal text-slate-500 dark:text-slate-400">项待核对</span>
+            </p>
+          </div>
+          <div className="p-5 bg-white dark:bg-[#111827]">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {viewMode === 'subscriptions' ? '订阅分类数' : '本周深度专注投入'}
+            </p>
+            {viewMode === 'subscriptions' ? (
+              <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                {subSummary.categoryBreakdown.length}
+                <span className="ml-1.5 text-xs font-sans font-normal text-slate-500 dark:text-slate-400">
+                  类 · 共 {data.subscriptions.length} 项
+                </span>
+              </p>
+            ) : (
+              <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#2563EB] dark:text-[#60A5FA]">
+                {energyReport.totalMinutes}
+                <span className="ml-1 text-xs font-sans font-normal text-slate-500 dark:text-slate-400">
+                  分钟 · {(energyReport.totalMinutes / 60).toFixed(1)}h
+                </span>
+              </p>
+            )}
+          </div>
+        </section>
+      )}
 
       {feedback && (
         <div
@@ -305,7 +379,7 @@ export function SubscriptionsEnergyView({
       )}
 
       {/* Create / Edit Subscription Panel */}
-      {showForm && (
+      {showSubscriptions && showForm && (
         <section
           aria-label={editingId ? '编辑订阅项' : '新增订阅项'}
           className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6"
@@ -485,10 +559,11 @@ export function SubscriptionsEnergyView({
         </section>
       )}
 
-      {/* Main 2-Column Workspace */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        {/* Left 7 Columns: Subscriptions & Renewal Reminders */}
-        <div className="xl:col-span-7 space-y-6">
+      {/* Main Content Layout */}
+      <div className={viewMode === 'all' ? 'grid grid-cols-1 xl:grid-cols-12 gap-6 items-start' : 'space-y-6'}>
+        {/* Subscriptions & Renewal Reminders */}
+        {showSubscriptions && (
+        <div className={viewMode === 'all' ? 'xl:col-span-7 space-y-6' : 'space-y-6'}>
           {subSummary.upcomingRenewals.length > 0 && (
             <section className="bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/60 rounded-xl p-4 space-y-2.5">
               <div className="flex items-center gap-2 text-xs font-semibold text-amber-800 dark:text-amber-300">
@@ -702,9 +777,11 @@ export function SubscriptionsEnergyView({
             )}
           </section>
         </div>
+        )}
 
-        {/* Right 5 Columns: Weekly Focus & Energy Allocation Audit */}
-        <div className="xl:col-span-5 space-y-6">
+        {/* Weekly Focus & Energy Allocation Audit */}
+        {showEnergy && (
+        <div className={viewMode === 'all' ? 'xl:col-span-5 space-y-6' : 'space-y-6'}>
           <section className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -842,6 +919,7 @@ export function SubscriptionsEnergyView({
             </div>
           </section>
         </div>
+        )}
       </div>
     </div>
   );

@@ -1,130 +1,37 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { CheckCircle2, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
-import { ambientAudio, type AmbientSoundKind } from '../services/ambientAudio';
-import type { FocusModeType, FocusSession, TaskItem } from '../types/workspace';
+import { FOCUS_MODE_LABELS, type FocusTimerController } from '../hooks/useFocusTimer';
+import type { FocusSession, TaskItem } from '../types/workspace';
 import { formatDateISO, formatTimerClock, summarizeFocusStats } from '../utils/workspaceLogic';
 
 interface FocusViewProps {
   tasks: TaskItem[];
   sessions: FocusSession[];
-  initialTaskId?: string | null;
-  onLogSession: (input: {
-    mode: FocusModeType;
-    durationMinutes: number;
-    taskId?: string;
-    taskTitle?: string;
-  }) => void;
+  timer: FocusTimerController;
 }
 
-const DEFAULT_MINUTES: Record<FocusModeType, number> = {
-  focus: 25,
-  short_break: 5,
-  long_break: 15,
-};
-
-const MODE_LABELS: Record<FocusModeType, string> = {
-  focus: '深度专注',
-  short_break: '短时休息',
-  long_break: '长时恢复',
-};
-
-export function FocusView({ tasks, sessions, initialTaskId, onLogSession }: FocusViewProps) {
-  const [mode, setMode] = useState<FocusModeType>('focus');
-  const [focusPreset, setFocusPreset] = useState<number>(25);
-  const [totalSeconds, setTotalSeconds] = useState<number>(25 * 60);
-  const [remainingSeconds, setRemainingSeconds] = useState<number>(25 * 60);
-  const [running, setRunning] = useState(false);
+export function FocusView({ tasks, sessions, timer }: FocusViewProps) {
+  const {
+    mode,
+    focusPreset,
+    totalSeconds,
+    remainingSeconds,
+    running,
+    selectedTaskId,
+    soundKind,
+    volume,
+    statusMessage,
+    setSelectedTaskId,
+    toggleRunning,
+    switchMode,
+    applyFocusPreset,
+    reset,
+    manualLog,
+    setSound,
+    updateVolume,
+  } = timer;
 
   const activeTasks = useMemo(() => tasks.filter((t) => t.status !== 'done'), [tasks]);
-  const [selectedTaskId, setSelectedTaskId] = useState<string>(initialTaskId ?? activeTasks[0]?.id ?? '');
-
-  const [soundKind, setSoundKind] = useState<AmbientSoundKind>('off');
-  const [volume, setVolume] = useState<number>(0.22);
-  const [statusMessage, setStatusMessage] = useState<string>('');
-
-  useEffect(() => {
-    if (initialTaskId) {
-      setSelectedTaskId(initialTaskId);
-    }
-  }, [initialTaskId]);
-
-  useEffect(() => {
-    return () => {
-      ambientAudio.stop();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!running) return;
-    const timer = window.setInterval(() => {
-      setRemainingSeconds((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(timer);
-          setRunning(false);
-          ambientAudio.playCompletionBell();
-          const linked = tasks.find((t) => t.id === selectedTaskId);
-          const durationMin = Math.max(1, Math.round(totalSeconds / 60));
-          onLogSession({
-            mode,
-            durationMinutes: durationMin,
-            taskId: linked?.id ?? '',
-            taskTitle: linked?.title ?? '自由专注时段',
-          });
-          setStatusMessage(`已完成 ${durationMin} 分钟${MODE_LABELS[mode]}并自动记入统计`);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [running, mode, totalSeconds, selectedTaskId, tasks, onLogSession]);
-
-  const switchMode = (nextMode: FocusModeType) => {
-    setRunning(false);
-    setMode(nextMode);
-    const mins = nextMode === 'focus' ? focusPreset : DEFAULT_MINUTES[nextMode];
-    setTotalSeconds(mins * 60);
-    setRemainingSeconds(mins * 60);
-    setStatusMessage('');
-  };
-
-  const applyFocusPreset = (mins: number) => {
-    setFocusPreset(mins);
-    if (mode === 'focus') {
-      setRunning(false);
-      setTotalSeconds(mins * 60);
-      setRemainingSeconds(mins * 60);
-    }
-  };
-
-  const handleReset = () => {
-    setRunning(false);
-    setRemainingSeconds(totalSeconds);
-    setStatusMessage('');
-  };
-
-  const handleManualLog = () => {
-    const linked = tasks.find((t) => t.id === selectedTaskId);
-    const durationMin = Math.max(1, Math.round(totalSeconds / 60));
-    onLogSession({
-      mode,
-      durationMinutes: durationMin,
-      taskId: linked?.id ?? '',
-      taskTitle: linked?.title ?? '自由专注时段',
-    });
-    setRunning(false);
-    setRemainingSeconds(totalSeconds);
-    setStatusMessage(`已记录 ${durationMin} 分钟${MODE_LABELS[mode]}`);
-  };
-
-  const handleSoundChange = (kind: AmbientSoundKind) => {
-    setSoundKind(kind);
-    if (kind === 'off') {
-      ambientAudio.stop();
-    } else {
-      ambientAudio.start(kind, volume);
-    }
-  };
 
   const todayIso = formatDateISO(new Date());
   const stats = useMemo(() => summarizeFocusStats(sessions, todayIso), [sessions, todayIso]);
@@ -160,7 +67,7 @@ export function FocusView({ tasks, sessions, initialTaskId, onLogSession }: Focu
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
-                {MODE_LABELS[m]}
+                {FOCUS_MODE_LABELS[m]}
               </button>
             ))}
           </div>
@@ -196,7 +103,7 @@ export function FocusView({ tasks, sessions, initialTaskId, onLogSession }: Focu
                 {formatTimerClock(remainingSeconds)}
               </span>
               <span className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                {running ? '专注进行中' : MODE_LABELS[mode]}
+                {running ? '专注进行中' : FOCUS_MODE_LABELS[mode]}
               </span>
             </div>
           </div>
@@ -225,7 +132,7 @@ export function FocusView({ tasks, sessions, initialTaskId, onLogSession }: Focu
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
-              onClick={() => setRunning((r) => !r)}
+              onClick={toggleRunning}
               className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium rounded-lg bg-[#2563EB] text-white hover:bg-[#1D4ED8] transition-colors whitespace-nowrap"
             >
               {running ? (
@@ -242,7 +149,7 @@ export function FocusView({ tasks, sessions, initialTaskId, onLogSession }: Focu
             </button>
             <button
               type="button"
-              onClick={handleReset}
+              onClick={reset}
               aria-label="重置计时器"
               className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
             >
@@ -251,7 +158,7 @@ export function FocusView({ tasks, sessions, initialTaskId, onLogSession }: Focu
             </button>
             <button
               type="button"
-              onClick={handleManualLog}
+              onClick={manualLog}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
             >
               <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
@@ -311,7 +218,7 @@ export function FocusView({ tasks, sessions, initialTaskId, onLogSession }: Focu
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => handleSoundChange(item.id)}
+                    onClick={() => setSound(item.id)}
                     className={`py-2 text-xs font-medium rounded-lg border transition-colors ${
                       soundKind === item.id
                         ? 'border-[#2563EB] bg-blue-50/70 dark:bg-blue-950/30 text-[#2563EB] dark:text-[#60A5FA]'
@@ -335,9 +242,7 @@ export function FocusView({ tasks, sessions, initialTaskId, onLogSession }: Focu
                     step={0.05}
                     value={volume}
                     onChange={(e) => {
-                      const next = Number(e.target.value);
-                      setVolume(next);
-                      ambientAudio.setVolume(next);
+                      updateVolume(Number(e.target.value));
                     }}
                     className="flex-1 accent-[#2563EB]"
                   />

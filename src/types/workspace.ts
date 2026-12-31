@@ -1,3 +1,5 @@
+export type WorkspaceSpace = 'today' | 'plan' | 'focus' | 'library' | 'insights' | 'sync';
+
 export type NavSection =
   | 'overview'
   | 'okr'
@@ -8,6 +10,7 @@ export type NavSection =
   | 'notes'
   | 'focus'
   | 'reviews'
+  | 'energy'
   | 'finance'
   | 'sync';
 

@@ -1,75 +1,90 @@
 import {
   BookOpen,
-  Bookmark,
-  CalendarClock,
   CheckSquare,
-  ClipboardCheck,
   CloudCog,
-  CreditCard,
   LayoutDashboard,
-  StickyNote,
-  Target,
+  Sparkles,
   Timer,
   X,
 } from 'lucide-react';
 import type { User } from '../services/firebase';
-import type { NavSection, SyncState } from '../types/workspace';
+import type { SyncState, WorkspaceSpace } from '../types/workspace';
 
 interface SidebarProps {
-  activeSection: NavSection;
-  onSelectSection: (section: NavSection) => void;
+  activeSpace: WorkspaceSpace;
+  onSelectSpace: (space: WorkspaceSpace) => void;
   counts: {
-    objectives: number;
     pendingTasks: number;
-    todayEvents: number;
     unreadClips: number;
-    articles: number;
-    notes: number;
-    reviews: number;
     upcomingRenewals: number;
   };
+  focusRunning: boolean;
   user: User | null;
   syncState: SyncState;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
 
-const NAV_ITEMS: Array<{
-  id: NavSection;
+const SPACE_ITEMS: Array<{
+  id: Exclude<WorkspaceSpace, 'sync'>;
   label: string;
+  subtitle: string;
   icon: typeof LayoutDashboard;
+  activeIconClass: string;
 }> = [
-  { id: 'overview', label: '今日概览', icon: LayoutDashboard },
-  { id: 'okr', label: '目标 OKR', icon: Target },
-  { id: 'tasks', label: '任务管理', icon: CheckSquare },
-  { id: 'schedule', label: '日程提醒', icon: CalendarClock },
-  { id: 'inbox', label: '剪藏箱', icon: Bookmark },
-  { id: 'knowledge', label: '知识库', icon: BookOpen },
-  { id: 'notes', label: '记事本', icon: StickyNote },
-  { id: 'focus', label: '专注模式', icon: Timer },
-  { id: 'reviews', label: '极速复盘', icon: ClipboardCheck },
-  { id: 'finance', label: '订阅与精力', icon: CreditCard },
-  { id: 'sync', label: '同步备份', icon: CloudCog },
+  {
+    id: 'today',
+    label: '今日',
+    subtitle: '概览与习惯',
+    icon: LayoutDashboard,
+    activeIconClass: 'text-[#2563EB] dark:text-[#60A5FA]',
+  },
+  {
+    id: 'plan',
+    label: '计划',
+    subtitle: '任务 · 日程 · OKR',
+    icon: CheckSquare,
+    activeIconClass: 'text-[#2563EB] dark:text-[#60A5FA]',
+  },
+  {
+    id: 'focus',
+    label: '专注',
+    subtitle: '番茄钟与环境音',
+    icon: Timer,
+    activeIconClass: 'text-[#2563EB] dark:text-[#60A5FA]',
+  },
+  {
+    id: 'library',
+    label: '知识',
+    subtitle: '速记 · 剪藏 · 知识库',
+    icon: BookOpen,
+    activeIconClass: 'text-[#0D9488] dark:text-[#2DD4BF]',
+  },
+  {
+    id: 'insights',
+    label: '洞察',
+    subtitle: '复盘 · 精力 · 订阅',
+    icon: Sparkles,
+    activeIconClass: 'text-[#7C3AED] dark:text-[#A78BFA]',
+  },
 ];
 
 export function Sidebar({
-  activeSection,
-  onSelectSection,
+  activeSpace,
+  onSelectSpace,
   counts,
+  focusRunning,
   user,
   syncState,
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
-  const getCount = (id: NavSection): number | null => {
-    if (id === 'okr') return counts.objectives;
-    if (id === 'tasks') return counts.pendingTasks;
-    if (id === 'schedule') return counts.todayEvents;
-    if (id === 'inbox') return counts.unreadClips;
-    if (id === 'knowledge') return counts.articles;
-    if (id === 'notes') return counts.notes;
-    if (id === 'reviews') return counts.reviews;
-    if (id === 'finance') return counts.upcomingRenewals;
+  const getBadge = (id: Exclude<WorkspaceSpace, 'sync'>): { count: number; warn?: boolean } | null => {
+    if (id === 'plan' && counts.pendingTasks > 0) return { count: counts.pendingTasks };
+    if (id === 'library' && counts.unreadClips > 0) return { count: counts.unreadClips };
+    if (id === 'insights' && counts.upcomingRenewals > 0) {
+      return { count: counts.upcomingRenewals, warn: true };
+    }
     return null;
   };
 
@@ -82,13 +97,22 @@ export function Sidebar({
           ? '同步异常'
           : '本地离线模式';
 
+  const syncDotClass =
+    syncState === 'synced'
+      ? 'bg-emerald-500'
+      : syncState === 'syncing'
+        ? 'bg-[#2563EB] animate-pulse'
+        : syncState === 'error'
+          ? 'bg-red-500'
+          : 'bg-slate-400';
+
   const navContent = (
-    <div className="flex flex-col h-full bg-[#F1F3F5] dark:bg-[#0F172A] border-r border-slate-200 dark:border-slate-800 w-[248px]">
+    <div className="flex flex-col h-full bg-[#F1F3F5] dark:bg-[#0F172A] border-r border-slate-200 dark:border-slate-800 w-[232px]">
       <div className="h-14 px-5 flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80 shrink-0">
         <button
           type="button"
           onClick={() => {
-            onSelectSection('overview');
+            onSelectSpace('today');
             onCloseMobile();
           }}
           className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded"
@@ -105,59 +129,90 @@ export function Sidebar({
         </button>
       </div>
 
-      <nav aria-label="主导航" className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
-        {NAV_ITEMS.map((item) => {
+      <nav aria-label="主导航" className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
+        {SPACE_ITEMS.map((item) => {
           const Icon = item.icon;
-          const active = activeSection === item.id;
-          const badgeCount = getCount(item.id);
+          const active = activeSpace === item.id;
+          const badge = getBadge(item.id);
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => {
-                onSelectSection(item.id);
+                onSelectSpace(item.id);
                 onCloseMobile();
               }}
               aria-current={active ? 'page' : undefined}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                 active
-                  ? 'bg-white dark:bg-[#1E293B] text-[#2563EB] dark:text-[#60A5FA] shadow-[0_1px_2px_rgba(15,23,42,0.06)]'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-100'
+                  ? 'bg-white dark:bg-[#1E293B] text-slate-900 dark:text-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.06)] border border-slate-200/70 dark:border-slate-700/80'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
               }`}
             >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">{item.label}</span>
+              <span className="flex items-center gap-3 min-w-0">
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${active ? item.activeIconClass : 'text-slate-400 dark:text-slate-500'}`}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium leading-tight truncate">{item.label}</span>
+                  <span className="block text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
+                    {item.subtitle}
+                  </span>
+                </span>
               </span>
-              {badgeCount !== null && badgeCount > 0 && (
+
+              {item.id === 'focus' && focusRunning ? (
                 <span
-                  className={`text-xs font-mono tabular-nums ${
-                    item.id === 'finance'
-                      ? 'text-[#D97706] dark:text-amber-400 font-medium'
+                  aria-label="专注计时运行中"
+                  className="w-2 h-2 rounded-full bg-[#2563EB] animate-pulse shrink-0"
+                />
+              ) : badge ? (
+                <span
+                  className={`text-xs font-mono tabular-nums shrink-0 ${
+                    badge.warn
+                      ? 'px-1.5 py-0.5 rounded-full bg-amber-500/15 text-[#D97706] dark:text-amber-400 font-semibold'
                       : 'text-slate-400 dark:text-slate-500'
                   }`}
                 >
-                  {badgeCount}
+                  {badge.count}
                 </span>
-              )}
+              ) : null}
             </button>
           );
         })}
       </nav>
 
-      <div className="p-4 border-t border-slate-200/80 dark:border-slate-800/80 shrink-0">
+      {/* Bottom Unified Sync & Backup Entry */}
+      <div className="p-3.5 border-t border-slate-200/80 dark:border-slate-800/80 shrink-0">
         <button
           type="button"
           onClick={() => {
-            onSelectSection('sync');
+            onSelectSpace('sync');
             onCloseMobile();
           }}
-          className="w-full text-left px-3 py-2.5 rounded-lg bg-white/80 dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+          aria-current={activeSpace === 'sync' ? 'page' : undefined}
+          className={`w-full text-left px-3 py-2.5 rounded-xl bg-white/85 dark:bg-[#111827] border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+            activeSpace === 'sync'
+              ? 'border-[#2563EB] dark:border-[#60A5FA] shadow-[0_1px_2px_rgba(37,99,235,0.12)]'
+              : 'border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+          }`}
         >
-          <div className="text-xs font-medium text-slate-900 dark:text-slate-100 truncate">
-            {user ? user.displayName || user.email || '已登录云端' : '本地工作空间'}
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2 text-xs font-medium text-slate-900 dark:text-slate-100 truncate">
+              <CloudCog
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  activeSpace === 'sync' ? 'text-[#2563EB] dark:text-[#60A5FA]' : 'text-slate-400'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="truncate">
+                {user ? user.displayName || user.email || '已登录云端' : '同步与备份'}
+              </span>
+            </span>
+            <span className={`w-2 h-2 rounded-full shrink-0 ${syncDotClass}`} aria-hidden="true" />
           </div>
-          <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
+          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400 truncate pl-5.5">
             {syncLabel}
           </div>
         </button>
